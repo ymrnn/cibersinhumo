@@ -10148,22 +10148,22 @@ async function initYoutubeChannelPanel() {
 
   const localLatestVideos = [
     {
-      url: "https://www.youtube.com/watch?v=dp8vyvcoSMs&t=8s",
-      thumbnail: "https://i.ytimg.com/vi/dp8vyvcoSMs/hqdefault.jpg",
+      url: "https://youtu.be/Cpkkur5KhaY",
+      thumbnail: "https://i.ytimg.com/vi/Cpkkur5KhaY/hqdefault.jpg",
       category: "Ruta 2 · Linux y terminal",
-      title: "Linux: qué es, sus distribuciones y por qué se usa tanto en ciberseguridad"
+      title: "Root y sudo: quién manda realmente en Linux"
     },
     {
-      url: "https://www.youtube.com/watch?v=a8zRRt7Yvvs",
-      thumbnail: "https://i.ytimg.com/vi/a8zRRt7Yvvs/hqdefault.jpg",
+      url: "https://www.youtube.com/watch?v=jUuJyXRsHLk&t=10s",
+      thumbnail: "https://i.ytimg.com/vi/jUuJyXRsHLk/hqdefault.jpg",
       category: "Ruta 2 · Linux y terminal",
-      title: "Terminal, consola, shell y Bash: ¿son lo mismo?"
+      title: "Usuarios y grupos en Linux"
     },
     {
-      url: "https://youtu.be/HaJgRV1deBE",
-      thumbnail: "https://i.ytimg.com/vi/HaJgRV1deBE/hqdefault.jpg",
+      url: "https://youtu.be/u3M68reHpC4",
+      thumbnail: "https://i.ytimg.com/vi/u3M68reHpC4/hqdefault.jpg",
       category: "Ruta 2 · Linux y terminal",
-      title: "Leer y editar archivos desde la terminal"
+      title: "Filtrar y transformar texto desde Linux"
     }
   ];
 
@@ -10198,25 +10198,24 @@ async function initYoutubeChannelPanel() {
       videosCountEl.textContent = formatCompactNumber(Number(data.videos));
     }
 
-    if (Array.isArray(data.latestVideos) && data.latestVideos.length) {
-      const roadmapVideoIds = new Set(
-        roadmapRoutes
+    const roadmapVideoIds = new Set(
+      roadmapRoutes
+        .find((route) => route.id === "linux-sistemas")
+        ?.topics.map((topic) => getYoutubeVideoId(topic.url))
+        .filter(Boolean) || []
+    );
+    const routeLatestVideos = (Array.isArray(data.allVideos) ? data.allVideos : data.latestVideos || [])
+      .filter((video) => roadmapVideoIds.has(video.id))
+      .sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0))
+      .slice(0, 3)
+      .map((video) => {
+        const topic = roadmapRoutes
           .find((route) => route.id === "linux-sistemas")
-          ?.topics.map((topic) => getYoutubeVideoId(topic.url))
-          .filter(Boolean) || []
-      );
-      const routeLatestVideos = (Array.isArray(data.allVideos) ? data.allVideos : data.latestVideos)
-        .filter((video) => roadmapVideoIds.has(video.id))
-        .slice(0, 3)
-        .map((video) => {
-          const topic = roadmapRoutes
-            .find((route) => route.id === "linux-sistemas")
-            ?.topics.find((item) => getYoutubeVideoId(item.url) === video.id);
-          return topic ? { ...video, title: topic.title, category: "Ruta 2 · Linux y terminal" } : video;
-        });
-      renderLatestVideos(routeLatestVideos.length ? routeLatestVideos : localLatestVideos);
-      if (latestStatus) latestStatus.textContent = "YouTube sync";
-    }
+          ?.topics.find((item) => getYoutubeVideoId(item.url) === video.id);
+        return topic ? { ...video, title: topic.title, category: "Ruta 2 · Linux y terminal" } : video;
+      });
+    renderLatestVideos(routeLatestVideos.length ? routeLatestVideos : localLatestVideos);
+    if (latestStatus) latestStatus.textContent = "YouTube sync";
   } catch (error) {
     if (subsEl) subsEl.textContent = "--";
     if (spotlightSubsEl) spotlightSubsEl.textContent = String(MIN_VISIBLE_SUBSCRIBERS);
