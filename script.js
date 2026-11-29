@@ -3680,10 +3680,6 @@ function normalizeRoadmapLearningStructure() {
       "title": "Archivos ocultos, tipos de archivo y enlaces"
     },
     {
-      "summary": "Introducir find, locate, which, whereis y grep. Mostrar cómo buscar archivos, comandos y contenido dentro de archivos.",
-      "title": "Cómo encontrar cualquier cosa en Linux"
-    },
-    {
       "summary": "Explicar operadores como |, >, >>, <, &&, || y ;. Mostrar cómo conectar comandos y cómo utilizar la salida de un comando como entrada de otro.",
       "title": "Pipes y redirecciones: el verdadero poder de la terminal"
     },
