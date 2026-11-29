@@ -6371,13 +6371,6 @@ function normalizeRoadmapLearningStructure() {
           url: "https://youtu.be/HaJgRV1deBE",
           thumbnail: "https://i.ytimg.com/vi/HaJgRV1deBE/hqdefault.jpg"
         },
-        12: {
-          id: "topic-linux-plan-13",
-          status: "published",
-          statusLabel: "Publicado",
-          url: "https://youtu.be/HaJgRV1deBE",
-          thumbnail: "https://i.ytimg.com/vi/HaJgRV1deBE/hqdefault.jpg"
-        },
         4: {
           id: "topic-linux-plan-5",
           status: "published",
@@ -6426,6 +6419,13 @@ function normalizeRoadmapLearningStructure() {
           statusLabel: "Publicado",
           url: "https://youtu.be/Cpkkur5KhaY",
           thumbnail: "https://i.ytimg.com/vi/Cpkkur5KhaY/hqdefault.jpg"
+        },
+        11: {
+          id: "topic-linux-plan-21",
+          status: "published",
+          statusLabel: "Publicado",
+          url: "https://www.youtube.com/watch?v=BRqBiV8J5dY",
+          thumbnail: "https://i.ytimg.com/vi/BRqBiV8J5dY/hqdefault.jpg"
         }
       };
       route.topics = linuxTopicPlan.map(({ title, summary }, index) => {
@@ -10116,7 +10116,7 @@ function syncRoadmapWithYoutube(videos) {
     .sort((a, b) => new Date(a.publishedAt || 0) - new Date(b.publishedAt || 0))
     .forEach((video) => {
       const match = roadmapRoutes
-        .map((route) => ({ route, topic: route.topics.find((topic) => !topic.url) }))
+        .map((route) => ({ route, topic: route.topics.find((topic) => !topic.url && (route.id !== "linux-sistemas" || topic.number < 13)) }))
         .find(({ topic }) => topic && youtubeTitleMatchesRoadmapTopic(video.title, topic.title));
 
       if (!match) return;
