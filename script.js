@@ -7024,6 +7024,7 @@ function renderLabPanel(labId, shouldScroll = true) {
   if (!labPanel) return;
   const lab = cshLabs.find((item) => item.id === labId);
   if (!lab) return;
+  if (shouldScroll) audienceView("/laboratorios/" + lab.id);
   const state = updateLabState(lab.id, (current) => ({ ...current, started: true }));
   const stepsDone = state.steps.length;
   const answersDone = Object.keys(state.answers).length;
@@ -7176,6 +7177,7 @@ function stopRoadmapSolarSystem() {
 function openRoadmapRoute(routeId, focusTopicId = null) {
   const route = roadmapRoutes.find((item) => item.id === routeId);
   if (!route || !roadmapView || !roadmapPath) return;
+  audienceView("/rutas/" + route.id);
   activeRoadmapRoute = route;
   roadmapRouteLevel.textContent = route.level;
   roadmapRouteTitle.textContent = route.title;
@@ -8909,7 +8911,11 @@ if (roadmapRoutesContainer) {
   });
   roadmapPath?.addEventListener("click", (event) => {
     const node = event.target.closest("[data-topic-id]");
-    if (node) selectRoadmapTopic(node.dataset.topicId);
+    if (node) {
+      const item = allRoadmapTopics().find(topic => topic.id === node.dataset.topicId);
+      if (item) audienceView("/temas/" + item.number);
+      selectRoadmapTopic(node.dataset.topicId);
+    }
   });
   roadmapDetail?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-toggle-topic]");
@@ -9719,7 +9725,28 @@ if (checkIpButton && ipFields.length) {
   });
 }
 
+function hasAudienceConsent() {
+  try { return localStorage.getItem("mantis_cookie_choice") === "accept"; }
+  catch { return false; }
+}
+
+function audienceView(path) {
+  if (!hasAudienceConsent() || !window.va) return;
+  window.va("pageview", { path });
+}
+
+function startAudienceViews() {
+  if (!hasAudienceConsent() || window.va || !document.getElementById("videos")) return;
+  window.va = (...args) => (window.vaq = window.vaq || []).push(args);
+  const script = document.createElement("script");
+  script.src = "/_vercel/insights/script.js";
+  script.dataset.disableAutoTrack = "1";
+  document.head.appendChild(script);
+  audienceView("/");
+}
+
 function loadGoogleTagManager(gtmId) {
+  startAudienceViews();
   if (!gtmId || window.mantisGtmLoaded) return;
 
   window.mantisGtmLoaded = true;
@@ -9969,7 +9996,7 @@ document.addEventListener("click", (event) => {
   renderGlossaryCards();
 });
 
-document.querySelectorAll(".blog-article").forEach((article) => {
+document.querySelectorAll(".blog-article").forEach((article, index) => {
   const title = article.querySelector(".blog-title");
   if (!title || article.querySelector(".blog-read-toggle")) return;
 
@@ -9982,6 +10009,7 @@ document.querySelectorAll(".blog-article").forEach((article) => {
 
   button.addEventListener("click", () => {
     const isOpen = article.classList.toggle("is-open");
+    if (isOpen) audienceView("/blog/articulo-" + (index + 1));
     button.setAttribute("aria-expanded", String(isOpen));
     button.textContent = isOpen ? "Cerrar articulo" : "Leer articulo";
   });
