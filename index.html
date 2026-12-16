@@ -483,6 +483,20 @@
       <p class="section-desc">Aprender está bien. Probarlo tú mismo está mejor.</p>
     </div>
 
+    <style>
+      .csh-practice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:16px;margin:0 0 32px}
+      .csh-practice a{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:24px;background:linear-gradient(135deg,#0b241a,#06110b);border:1px solid #236543;border-radius:16px;text-decoration:none;color:#ecfff4}
+      .csh-practice a:is(:hover,:focus-visible){border-color:#00ff88;background:#0b241a}
+      .csh-practice small,.csh-practice strong{font:15px "Share Tech Mono",monospace;color:#55ffae}
+      .csh-practice b{font:700 26px/1.1 Rajdhani,sans-serif}
+      .csh-practice span{color:#c3dfcf;line-height:1.45;margin-bottom:8px}
+      .csh-practice strong{margin-top:auto}
+    </style>
+    <div class="csh-practice">
+      <a href="/practica.html#phishing"><small>01 / PHISHING · 3 CASOS</small><b>¿Picas o te salvas?</b><span>Detecta las señales de engaño en un correo, un SMS y un chat de WhatsApp.</span><strong>Jugar →</strong></a>
+      <a href="/practica.html#claves"><small>02 / PRIVACIDAD</small><b>Contraseñas y filtraciones</b><span>Prueba una clave ficticia en tu navegador y consulta si tu correo aparece en filtraciones.</span><strong>Abrir analizador →</strong></a>
+      <a href="/practica.html#terminal"><small>03 / TERMINAL · 5 MIN</small><b>Encuentra la bandera</b><span>Descubre archivos ocultos e investiga accesos en una terminal simulada.</span><strong>Iniciar retos →</strong></a>
+    </div>
     <div class="labs-shell">
       <div class="labs-topbar">
         <div class="lab-filter-group" aria-label="Filtrar por nivel">
