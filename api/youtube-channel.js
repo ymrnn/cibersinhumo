@@ -1,5 +1,31 @@
 const YOUTUBE_API = "https://www.googleapis.com/youtube/v3";
-const MIN_VISIBLE_SUBSCRIBERS = 192;
+let cachedStats;
+let pendingStats;
+
+async function getSubscriberStats(key, channelId, handle) {
+  if (cachedStats && Date.now() < cachedStats.expires) return cachedStats.data;
+  if (!pendingStats) {
+    pendingStats = (async () => {
+      const target = channelId ? "id=" + encodeURIComponent(channelId) : "forHandle=" + encodeURIComponent(handle);
+      const params = "part=statistics&" + target + "&key=" + encodeURIComponent(key);
+      const response = await fetch(YOUTUBE_API + "/channels?" + params, { signal: AbortSignal.timeout(8000) });
+      if (!response.ok) throw new Error("YouTube unavailable");
+      const stats = (await response.json()).items?.[0]?.statistics;
+      const subscribers = readCount(stats);
+      if (subscribers === null) throw new Error("No public count");
+      const data = { configured: true, subscribers };
+      cachedStats = { data, expires: Date.now() + 25000 };
+      return data;
+    })().finally(() => { pendingStats = null; });
+  }
+  return pendingStats;
+}
+
+function readCount(stats) {
+  const count = stats?.subscriberCount;
+  return !stats?.hiddenSubscriberCount && /^\d+$/.test(String(count)) && Number.isSafeInteger(Number(count))
+    ? Number(count) : null;
+}
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -13,6 +39,11 @@ module.exports = async function handler(req, res) {
   }
 
   try {
+    if (req.query?.stats === "1") {
+      const data = await getSubscriberStats(key, channelId, handle);
+      res.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=" + Math.max(1, Math.floor((cachedStats.expires - Date.now()) / 1000)));
+      return res.status(200).json(data);
+    }
     let resolvedChannelId = channelId;
     let channelData = null;
 
@@ -99,12 +130,12 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    const subscriberCount = Number(channelData.statistics?.subscriberCount || 0);
+    const subscriberCount = readCount(channelData.statistics);
 
     return res.status(200).json({
       configured: true,
       title: channelData.snippet?.title || "Ciber Sin Humo",
-      subscribers: subscriberCount > 0 ? subscriberCount : MIN_VISIBLE_SUBSCRIBERS,
+      subscribers: subscriberCount,
       videos: channelData.statistics?.videoCount || null,
       views: channelData.statistics?.viewCount || null,
       latestVideos,
