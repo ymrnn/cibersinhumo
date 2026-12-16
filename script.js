@@ -6619,6 +6619,18 @@ function normalizeRoadmapLearningStructure() {
 }
 
 normalizeRoadmapLearningStructure();
+
+// Retired links must not be reassigned from the channel feed.
+const retiredRoadmapVideos = new Set(["eGTbt5cqBXA","BLKqTM585WM","I6KqB5QsIGo","pjC6xG8Ncpg","IsmWOCmjz44","KnIAbzji1EM","aD9RRjgCsW4","4p54sndQGYU","6_L84s6Jn4s","xM_I3vHrprA"]);
+for (const route of roadmapRoutes) {
+  for (const topic of route.topics) {
+    if (!retiredRoadmapVideos.has(getYoutubeVideoId(topic.url))) continue;
+    Object.assign(topic, {
+      url: "", thumbnail: "", status: "pending", statusLabel: "Pendiente",
+      contentKind: "Tema previsto", publishedAt: "", duration: ""
+    });
+  }
+}
 const roadmapRoutesContainer = document.getElementById("roadmap-routes");
 const roadmapView = document.getElementById("roadmap-view");
 const roadmapPath = document.getElementById("roadmap-path");
@@ -10109,7 +10121,7 @@ function youtubeTitleMatchesRoadmapTopic(videoTitle, topicTitle) {
   const video = normalizeYoutubeRoadmapTitle(videoTitle);
   const topic = normalizeYoutubeRoadmapTitle(topicTitle);
   if (!video || !topic) return false;
-  if (video.includes(topic) || topic.includes(video)) return true;
+  if (video === topic || (topic.length >= 8 && video.includes(topic))) return true;
 
   const videoWords = new Set(video.split(" ").filter((word) => word.length > 2 && !roadmapTitleStopWords.has(word)));
   const topicWords = new Set(topic.split(" ").filter((word) => word.length > 2 && !roadmapTitleStopWords.has(word)));
@@ -10117,34 +10129,60 @@ function youtubeTitleMatchesRoadmapTopic(videoTitle, topicTitle) {
   return matches >= 3 && matches / Math.min(videoWords.size, topicWords.size) >= 0.8;
 }
 
+function channelRoadmapEntries() {
+  return roadmapRoutes.flatMap((route, index) => route.topics.map(topic => ({
+    topic, category: `Ruta ${index + 1} · ${route.title}`
+  })));
+}
+
 function syncRoadmapWithYoutube(videos) {
-  if (!Array.isArray(videos)) return;
-
+  const entries = channelRoadmapEntries();
+  const linked = new Set(entries.map(({ topic }) => getYoutubeVideoId(topic.url)).filter(Boolean));
   let changed = false;
-  [...videos]
-    .filter((video) => video?.id && video?.title && video?.url)
-    .sort((a, b) => new Date(a.publishedAt || 0) - new Date(b.publishedAt || 0))
-    .forEach((video) => {
-      const match = roadmapRoutes
-        .map((route) => ({ route, topic: route.topics.find((topic) => !topic.url && (route.id !== "linux-sistemas" || topic.number < 13)) }))
-        .find(({ topic }) => topic && youtubeTitleMatchesRoadmapTopic(video.title, topic.title));
-
-      if (!match) return;
-      Object.assign(match.topic, {
-        status: "published",
-        statusLabel: "Publicado",
-        url: video.url,
-        thumbnail: video.thumbnail || "",
-        publishedAt: video.publishedAt || "",
-        duration: video.duration || ""
-      });
-      changed = true;
+  const ordered = videos.filter(video => video?.id && video.title && video.url)
+    .sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
+  for (const video of ordered) {
+    if (linked.has(video.id) || retiredRoadmapVideos.has(video.id)) continue;
+    const next = entries.find(({ topic }) => !topic.url);
+    if (!next) break;
+    if (!youtubeTitleMatchesRoadmapTopic(video.title, next.topic.title)) continue;
+    Object.assign(next.topic, {
+      status: "published", statusLabel: "Publicado", contentKind: "Vídeo",
+      url: video.url, thumbnail: video.thumbnail || "",
+      publishedAt: video.publishedAt || "", duration: video.duration || ""
     });
-
+    linked.add(video.id);
+    changed = true;
+  }
   if (changed) {
     renderRoadmapRoutes();
     renderExploreVideos();
   }
+}
+
+function channelVideoLists(videos) {
+  const entries = channelRoadmapEntries();
+  const pending = entries.filter(({ topic }) => !topic.url);
+  // Older lessons linked in later routes must not advance the current series.
+  const frontier = pending.length ? entries.indexOf(pending[0]) : entries.length;
+  const byId = new Map(entries.filter(({ topic }) => topic.url)
+    .map(entry => [getYoutubeVideoId(entry.topic.url), entry]));
+  const latest = [];
+  const seen = new Set();
+  function add(entry, video) {
+    if (!entry || latest.length === 3) return;
+    const { topic, category } = entry;
+    const id = getYoutubeVideoId(topic.url);
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    latest.push({ category, title: video?.title || topic.title,
+      url: topic.url, thumbnail: video?.thumbnail || getYoutubeThumbnail(topic) });
+  }
+  videos.filter(video => video?.id && Date.parse(video.publishedAt))
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    .forEach(video => add(byId.get(video.id), video));
+  entries.slice(0, frontier).reverse().forEach(entry => add(entry));
+  return { latest, upcoming: pending.slice(0, 3) };
 }
 
 async function initYoutubeChannelPanel() {
@@ -10154,12 +10192,20 @@ async function initYoutubeChannelPanel() {
   const statusEl = document.getElementById("youtube-subs-status");
   const latestEl = document.getElementById("youtube-latest-videos");
   const latestStatus = document.getElementById("youtube-latest-status");
-  if (!statusEl && !latestEl) return;
+  const cards = document.querySelectorAll(".upcoming-grid .upcoming-video");
+  if (!statusEl && !latestEl && !cards.length) return;
 
-  const localLatestVideos = (roadmapRoutes.find(route => route.id === "linux-sistemas")?.topics || [])
-    .filter(topic => topic.status === "published" && topic.url)
-    .slice(-3).reverse()
-    .map(({ url, title, thumbnail }) => ({ url, title, thumbnail, category: "Ruta 2 · Linux y terminal" }));
+  function refreshLists(videos = []) {
+    const { latest, upcoming } = channelVideoLists(videos);
+    renderLatestVideos(latest);
+    cards.forEach((card, index) => {
+      const entry = upcoming[index];
+      card.style.display = entry ? "" : "none";
+      if (!entry) return;
+      card.querySelector("span").textContent = entry.category;
+      card.querySelector("h3").textContent = entry.topic.title;
+    });
+  }
 
   const renderLatestVideos = (videos) => {
     if (!latestEl || !Array.isArray(videos) || !videos.length) return;
@@ -10171,6 +10217,7 @@ async function initYoutubeChannelPanel() {
     `).join("");
   };
 
+  refreshLists();
   let liveSubscribers = null;
 
   try {
@@ -10179,7 +10226,10 @@ async function initYoutubeChannelPanel() {
     const data = await response.json();
     if (!data.configured) throw new Error("api sin configurar");
 
-    syncRoadmapWithYoutube(Array.isArray(data.allVideos) ? data.allVideos : data.latestVideos);
+    const videos = Array.isArray(data.allVideos) && data.allVideos.length
+      ? data.allVideos : (Array.isArray(data.latestVideos) ? data.latestVideos : []);
+    syncRoadmapWithYoutube(videos);
+    refreshLists(videos);
 
     if (data.subscribers) {
       liveSubscribers = Math.max(Number(data.subscribers), MIN_VISIBLE_SUBSCRIBERS);
@@ -10188,33 +10238,15 @@ async function initYoutubeChannelPanel() {
       if (statusEl) statusEl.textContent = "Comunidad de Ciber Sin Humo.";
     }
 
-    if (data.videos !== null && data.videos !== undefined) {
+    if (videosCountEl && data.videos !== null && data.videos !== undefined) {
       videosCountEl.textContent = formatCompactNumber(Number(data.videos));
     }
 
-    const roadmapVideoIds = new Set(
-      roadmapRoutes
-        .find((route) => route.id === "linux-sistemas")
-        ?.topics.map((topic) => getYoutubeVideoId(topic.url))
-        .filter(Boolean) || []
-    );
-    const routeLatestVideos = (Array.isArray(data.allVideos) ? data.allVideos : data.latestVideos || [])
-      .filter((video) => roadmapVideoIds.has(video.id))
-      .sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0))
-      .slice(0, 3)
-      .map((video) => {
-        const topic = roadmapRoutes
-          .find((route) => route.id === "linux-sistemas")
-          ?.topics.find((item) => getYoutubeVideoId(item.url) === video.id);
-        return topic ? { ...video, title: video.title || topic.title, category: "Ruta 2 · Linux y terminal" } : video;
-      });
-    renderLatestVideos(routeLatestVideos.length === 3 ? routeLatestVideos : localLatestVideos);
     if (latestStatus) latestStatus.textContent = "YouTube sync";
   } catch (error) {
     if (subsEl) subsEl.textContent = "--";
     if (spotlightSubsEl) spotlightSubsEl.textContent = String(MIN_VISIBLE_SUBSCRIBERS);
     if (statusEl) statusEl.textContent = "Comunidad de Ciber Sin Humo.";
-    renderLatestVideos(localLatestVideos);
     if (latestStatus) latestStatus.textContent = "modo local";
   }
 
