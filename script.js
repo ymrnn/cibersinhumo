@@ -10013,7 +10013,7 @@ function normalizeSubscriberPoints(points, liveSubscribers) {
         .filter((point) => /^\d{4}-\d{2}-\d{2}$/.test(point.date) && Number.isFinite(point.subscribers))
     : [];
 
-  if (Number.isFinite(Number(liveSubscribers))) {
+  if (liveSubscribers != null && Number.isFinite(Number(liveSubscribers))) {
     const today = new Date().toISOString().slice(0, 10);
     const existing = normalized.find((point) => point.date === today);
     if (existing) existing.subscribers = Number(liveSubscribers);
@@ -10104,7 +10104,40 @@ async function loadSubscriberHistory(liveSubscribers) {
   }
 }
 
-const MIN_VISIBLE_SUBSCRIBERS = 199;
+function watchSubscribers(...nodes) {
+  const targets = nodes.filter(Boolean);
+  let current = null;
+  let busy = false;
+  function show(count) {
+    if (!Number.isSafeInteger(count) || count < 0 || current === count) return;
+    current = count;
+    for (const target of targets) target.textContent = count.toLocaleString("es-ES");
+  }
+  async function refresh() {
+    if (busy || document.hidden) return;
+    busy = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch("/api/youtube-channel?stats=1", { signal: controller.signal, cache: "no-store" });
+      if (response.ok) show((await response.json()).subscribers);
+    } catch {
+      // Keep the last valid value until the next successful refresh.
+    } finally {
+      clearTimeout(timeout);
+      busy = false;
+    }
+  }
+  if (targets.length) {
+    refresh();
+    setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+  }
+  return (fallback) => {
+    if (current === null) show(fallback);
+    return current;
+  };
+}
 
 const roadmapTitleStopWords = new Set(["como", "que", "es", "son", "para", "por", "desde", "con", "sin", "las", "los", "una", "uno", "del", "dentro", "sobre", "video", "videos"]);
 
@@ -10193,6 +10226,7 @@ async function initYoutubeChannelPanel() {
   const latestEl = document.getElementById("youtube-latest-videos");
   const latestStatus = document.getElementById("youtube-latest-status");
   const cards = document.querySelectorAll(".upcoming-grid .upcoming-video");
+  const subscriberCount = watchSubscribers(subsEl, spotlightSubsEl);
   if (!statusEl && !latestEl && !cards.length) return;
 
   function refreshLists(videos = []) {
@@ -10231,12 +10265,8 @@ async function initYoutubeChannelPanel() {
     syncRoadmapWithYoutube(videos);
     refreshLists(videos);
 
-    if (data.subscribers) {
-      liveSubscribers = Math.max(Number(data.subscribers), MIN_VISIBLE_SUBSCRIBERS);
-      if (subsEl) subsEl.textContent = formatCompactNumber(liveSubscribers);
-      if (spotlightSubsEl) spotlightSubsEl.textContent = formatCompactNumber(liveSubscribers);
-      if (statusEl) statusEl.textContent = "Comunidad de Ciber Sin Humo.";
-    }
+    liveSubscribers = subscriberCount(data.subscribers);
+    if (statusEl) statusEl.textContent = "Comunidad de Ciber Sin Humo.";
 
     if (videosCountEl && data.videos !== null && data.videos !== undefined) {
       videosCountEl.textContent = formatCompactNumber(Number(data.videos));
@@ -10244,8 +10274,7 @@ async function initYoutubeChannelPanel() {
 
     if (latestStatus) latestStatus.textContent = "YouTube sync";
   } catch (error) {
-    if (subsEl) subsEl.textContent = "--";
-    if (spotlightSubsEl) spotlightSubsEl.textContent = String(MIN_VISIBLE_SUBSCRIBERS);
+    liveSubscribers = subscriberCount();
     if (statusEl) statusEl.textContent = "Comunidad de Ciber Sin Humo.";
     if (latestStatus) latestStatus.textContent = "modo local";
   }
