@@ -1,0 +1,24 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdnjs.cloudflare.com/ajax/libs/zxcvbn/4.4.2/zxcvbn.js 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Estimador privado</title>
+<style>*{box-sizing:border-box}body{margin:0;color:#eafaf2;font:16px/1.48 system-ui}input,button{background:#07120f;border:1px solid #44665a;color:inherit;padding:12px;border-radius:8px;font:inherit}input{width:100%;min-width:0}button{cursor:pointer}div{display:flex;gap:8px;margin:10px 0}meter{width:100%;height:22px}output{color:#8cf2bd;font-weight:650}p{color:#c3d6cd;font-size:14px}</style>
+<label for="pw">Prueba una contraseña ficticia</label>
+<div><input id="pw" autocomplete="new-password" spellcheck="false" autocapitalize="off" type="password" maxlength="100" disabled><button id="clear">Borrar</button></div>
+<meter min="0" max="5" low="3" high="4" optimum="5" value="0" id="bar" aria-label="Resistencia estimada"></meter>
+<output id="result" aria-live="polite">Cargando zxcvbn…</output>
+<p id="advice"></p><p>Los bits aproximan el esfuerzo de adivinación (log₂ de los intentos estimados por zxcvbn). La entropía real depende de cómo se generó la clave. Máximo 100 caracteres.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/zxcvbn/4.4.2/zxcvbn.js" integrity="sha384-jhGcGHNZytnBnH1wbEM3KxJYyRDy9Q0QLKjE65xk+aMqXFCdvFuYIjzMWAAWBBtR" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+const input=document.querySelector('#pw'),bar=document.querySelector('#bar'),out=document.querySelector('#result'),advice=document.querySelector('#advice')
+function update(){
+ if(!input.value){bar.value=0;out.textContent='Esperando una muestra';advice.textContent='Prueba a combinar varias palabras aleatorias.';return}
+ const {score,guesses}=zxcvbn(input.value)
+ bar.value=score+1
+ out.textContent=['Muy débil','Débil','Predecible','Resistente','Muy resistente'][score]+' · ≈ '+Math.log2(guesses).toFixed(1)+' bits'
+ advice.textContent=score<3?'Añade longitud y evita fechas, secuencias y palabras comunes.':'Usa una clave única por servicio y activa el segundo factor.'
+}
+if(window.zxcvbn){input.disabled=false;update()}else out.textContent='No se pudo cargar zxcvbn. Recarga para volver a intentarlo.'
+input.oninput=update
+document.querySelector('#clear').onclick=()=>{input.value='';update();input.focus()}
+window.onpagehide=()=>{input.value='';update()}
+</script></html>
