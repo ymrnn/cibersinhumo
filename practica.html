@@ -1,0 +1,168 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Laboratorios interactivos · Ciber Sin Humo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,#103226,transparent 58%),#040b09;color:#eefbf5;font:16px/1.55 system-ui;min-height:100vh}main{width:min(900px,93%);margin:auto;padding:28px 0 64px}a,small,summary{color:#61efac}a{text-underline-offset:4px}small,.tag,pre{font:14px/1.6 monospace}header,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}header{margin-bottom:36px}header b{letter-spacing:.13em}nav{gap:6px;margin-bottom:16px}nav a,button,input{font:inherit;border:1px solid #395c4b;background:#081712;color:inherit;padding:10px 15px;border-radius:9px;text-decoration:none;cursor:pointer}input{cursor:text;min-width:0;width:100%}button:hover,nav a:hover{border-color:#52eca0}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffbd52;outline-offset:3px}.primary,nav [aria-current]{background:#51f59e;color:#052015;font-weight:bold;border-color:transparent}section{border:1px solid #24513b;background:#091710;border-radius:18px;padding:clamp(16px,4vw,36px)}h1{font-size:clamp(27px,5vw,43px);line-height:1.13;letter-spacing:-.04em;margin:8px 0 16px}h2{font-size:21px}p,details{color:#c5dcd0}summary{cursor:pointer}hr{border:0;border-top:1px solid #274538;margin:24px 0}#mail{background:#edf5f2;color:#132720;padding:18px;border-radius:12px;margin:18px 0;overflow-wrap:anywhere}#mail button{display:block;text-align:left;width:100%;margin:4px 0;background:transparent;border:1px solid transparent;padding:8px;overflow-wrap:anywhere}#mail button:first-child{font-weight:bold;font-size:18px}#mail button:hover{border-color:#217558}#mail .hit{background:#b3efcb;border-color:#208555}#mail .miss{background:#ffdfcd}#mail .link{text-decoration:underline;color:#064995}#mail.chat button{background-color:#fff;width:fit-content}#mail.chat .hit{background:#b3efcb}#mail.chat .miss{background:#ffdfcd}button:disabled{opacity:.8;cursor:default}#feedback{color:#f4dfac}iframe{width:100%;border:0;height:325px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#020805;color:#9af7c0;padding:16px;min-height:180px;max-height:330px;overflow:auto;border-radius:10px}#shell{display:flex;gap:6px;align-items:center}#cmd{font:16px monospace}#clock,#time{color:#79ffbd;font:700 21px monospace}#cmds{margin-top:14px}#cmds button{font:14px monospace;margin:3px}#check input{margin:10px 0}#check label{display:block}#check input[type=checkbox]{width:auto}#caseTitle{color:#a5c9b9}footer{margin-top:20px} @media(max-width:520px){nav a{font-size:14px;padding:9px}iframe{height:395px}header{font-size:13px}#mail{padding:9px}}
+</style></head><body><main>
+<header><b>CIBER SIN HUMO</b><a href="/#laboratorios">← Laboratorios</a></header>
+<nav aria-label="Prácticas"><a href="#phishing">01 · Phishing</a><a href="#claves">02 · Claves</a><a href="#terminal">03 · Terminal</a></nav>
+<section id="phishing"><small>DETECCIÓN DE FRAUDE / 3 CASOS</small><h1>¿Picas o te salvas?</h1>
+<p>Marca tres señales de fraude en cada mensaje. Tienes 45 segundos por caso. Cada acierto suma un punto y cada fallo resta uno. Los enlaces son simulados.</p>
+<div id="intro"><button class="primary" id="start">Empezar</button> <button id="slow">Sin reloj</button></div>
+<div hidden id="board"><div class="row"><b id="caseTitle"></b><span id="clock"></span></div><div id="mail"></div>
+<div class="row"><span id="points"></span><button hidden id="next" class="primary"></button></div>
+<div id="feedback" aria-live="polite"></div><p><a id="source" target="_blank" rel="noopener">Ver aviso de INCIBE ↗</a></p></div>
+<footer><small>Recreaciones de casos documentados por INCIBE. Datos y dominios ficticios.</small></footer></section>
+<section hidden id="claves"><small>PRIVACIDAD / ANÁLISIS LOCAL</small><h1>¿Cuánto resistiría tu clave?</h1>
+<p><b>La contraseña se analiza solo en este navegador.</b> No se envía al servidor ni se guarda. El medidor se activa tras cargar zxcvbn. Evita usar contraseñas reales.</p>
+<div id="island"></div><hr><h2>¿Aparece tu correo en una filtración?</h2>
+<p id="info">Puedes consultar tu propia dirección en la web de Have I Been Pwned.</p>
+<form hidden id="check"><label>Tu correo<input type="email" required maxlength="254" id="email" autocomplete="off"></label>
+<label><input required type="checkbox"> Es mi correo y autorizo su envío a Ciber Sin Humo y Have I Been Pwned para esta consulta.</label>
+<button class="primary">Consultar filtraciones</button></form>
+<p role="status" id="breach"></p><a href="https://haveibeenpwned.com/" target="_blank" rel="noopener">Consultar directamente en Have I Been Pwned ↗</a></section>
+<section hidden id="terminal"><small>TERMINAL LOCAL / 5 MIN POR RETO</small><h1>Investiga las pistas</h1>
+<div><button id="flag">01 · Bandera oculta</button> <button id="logs">02 · Registro de accesos</button></div>
+<p id="goal"></p><div class="row"><small>alumno@simulador ~ $</small><span id="time">05:00</span></div>
+<pre id="screen" role="log"></pre><form id="shell"><label for="cmd">$</label><input id="cmd" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="90" aria-label="Comando"><button class="primary">Ejecutar</button></form>
+<div id="cmds"></div><p><button id="hint">Pista</button> <button id="restart">Reiniciar</button></p><details><summary>¿Qué puedo hacer aquí?</summary><p>Solo funcionan los comandos de práctica. No hay acceso a ningún servidor ni a los archivos de tu dispositivo. Puedes continuar sin límite cuando se agoten los cinco minutos.</p></details></section>
+</main><script>
+const $=id=>document.getElementById(id)
+const dgt="https://www.incibe.es/ciudadania/avisos/correos-y-sms-suplantan-la-dgt-para-robar-tus-datos-con-falsas-multas"
+const cases=[
+ ['Correo electrónico',dgt,[
+ ['DGT · Notificación de sanción'],
+ ['De: avisos@multas-express.example','El dominio del remitente no pertenece a la DGT. Comprueba el expediente en su sede oficial.'],
+ ['Para: conductor'],
+ ['Si no abonas hoy los 70 €, la multa subirá en 24 horas.','La amenaza de un recargo inmediato intenta evitar que compruebes los hechos.'],
+ ['Consultar expediente ↗','El botón oculta el destino multas-express.example/pago. Abre tú la aplicación oficial.',true],
+ ['Departamento de notificaciones']]],
+ ['SMS',dgt,[
+ ['TRÁFICO'],
+ ['Hoy · 09:14'],
+ ['Último aviso antes del embargo.','La amenaza trata de forzarte a actuar con miedo.'],
+ ['Paga la multa desde este SMS.','La DGT no reclama el pago de una multa mediante SMS.'],
+ ['dgt.pagos-rapidos.example/83','El dominio real es pagos-rapidos.example. La palabra dgt solo aparece al principio.',true]]],
+ ['WhatsApp','https://www.incibe.es/ciudadania/avisos/suplantan-hoteles-traves-de-whatsapp-y-otros-medios-para-solicitar-la',[
+ ['Hotel Mirador · Reservas'],['Número desconocido que dice ser tu hotel','El nombre de perfil no acredita la identidad del hotel. Llama al número de tu reserva.'],
+ ['Hola. Te escribimos por tu estancia del viernes.'],
+ ['La reserva se anula en 15 minutos.','El plazo tan corto te presiona para que no verifiques el mensaje.'],
+ ['Confirma tu tarjeta en reserva-segura.example','Pide datos bancarios en un dominio ajeno a la plataforma de reserva.',true],
+ ['Gracias por tu atención.']]]
+]
+let round,score,found,limit,done,timed,playing=false,deadline=0,mission=-1,finished=false
+function scoreline(){$('points').textContent=found+' de 3 señales · '+score+' puntos'}
+function note(t){const p=document.createElement('p');p.textContent=t;$('feedback').append(p)}
+function finishCase(){
+ done=true
+ Array.from($('mail').children).forEach((b,i)=>{
+  const reason=cases[round][2][i][1]
+  if(reason&&!b.disabled){b.classList.add('hit');b.prepend('✓ ');note('Faltaba detectar: '+reason)}
+  b.disabled=true
+ })
+ $('next').hidden=false
+ $('next').textContent=round===2?'Volver a jugar':'Siguiente caso →'
+ if(round===2)note('Resultado final: '+score+' puntos de 9 posibles.')
+}
+function play(){
+ const [name,url,lines]=cases[round]
+ $('board').hidden=false;$('intro').hidden=true;$('next').hidden=true
+ $('feedback').replaceChildren();$('mail').replaceChildren();$('mail').className=round?'chat':''
+ $('source').href=url;$('caseTitle').textContent=(round+1)+'/3 · '+name
+ done=false;playing=true;found=0;limit=Date.now()+45000;scoreline()
+ lines.forEach(([label,reason,link])=>{
+  const b=document.createElement('button');b.textContent=label
+  if(link){b.className='link';b.title=round?'Enlace simulado':'Destino: multas-express.example/pago'}
+  b.onclick=()=>{
+   tick();if(done||b.disabled)return
+   b.disabled=true;b.classList.add(reason?'hit':'miss');b.prepend(reason?'✓ ':'× ')
+   if(reason){found++;score++;note(reason)}else{score--;note('Ese detalle por sí solo no indica fraude.')}
+   scoreline();if(found===3)finishCase()
+  }
+  $('mail').append(b)
+ });tick()
+}
+function start(t){timed=t;round=score=0;play()}
+$('start').onclick=()=>start(true);$('slow').onclick=()=>start(false)
+$('next').onclick=()=>{if(round<2){round++;play()}else{playing=false;$('board').hidden=true;$('intro').hidden=false}}
+function tick(){
+ if(playing&&!done){
+  const n=Math.max(0,Math.ceil((limit-Date.now())/1000))
+  $('clock').textContent=timed?n+' s':'Sin reloj'
+  if(timed&&!n)finishCase()
+ }
+ if(mission>=0&&!finished){
+  const left=Math.max(0,Math.ceil((deadline-Date.now())/1000))
+  $('time').textContent=left?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Práctica libre'
+ }
+}
+setInterval(tick,250)
+function print(t){const screen=$('screen');screen.textContent=(screen.textContent+t+'\n').slice(-6500);screen.scrollTop=screen.scrollHeight}
+let files,answer,step
+function reset(n){
+ mission=n;step=0;finished=false;deadline=Date.now()+300000
+ $('cmd').value='';$('screen').textContent='';$('cmds').replaceChildren()
+ $('flag').classList.toggle('primary',!n);$('logs').classList.toggle('primary',!!n)
+ answer=n?'luna':'CSH{NORTE_27}'
+ files=n?{'acceso.log':'08:01 ana ERROR\n08:07 teo ERROR\n08:12 luna OK\n08:15 ana ERROR'}:
+ {'nota.txt':'La pista está en un archivo cuyo nombre empieza por un punto.','.pista':'Bandera: '+answer}
+ $('goal').textContent=n?'Averigua qué usuario inició sesión correctamente. Entrega su nombre con responder NOMBRE.':'Busca la bandera en los archivos y entrégala con responder BANDERA.'
+ print('Reto '+(n+1)+' · Escribe ayuda o pulsa un comando para probarlo.')
+ for(const c of (n?['ls','cat acceso.log','grep OK acceso.log']:['ls','cat nota.txt','ls -a']).concat(['ayuda','limpiar'])){
+  const b=document.createElement('button');b.textContent=c;b.onclick=()=>run(c);$('cmds').append(b)
+ }
+ tick()
+}
+function run(c){
+ if(!c||finished)return
+ print('$ '+c)
+ if(c==='ayuda')print('ls      listar archivos\nls -a   incluir ocultos\ncat ARCHIVO   leer contenido\ngrep TEXTO ARCHIVO   filtrar líneas\nresponder VALOR   entregar solución')
+ else if(c==='limpiar')$('screen').textContent=''
+ else if(c==='ls'||c==='ls -a')print(Object.keys(files).filter(k=>c!=='ls'||!k.startsWith('.')).join('  '))
+ else if(c.startsWith('cat '))print(Object.hasOwn(files,c.slice(4))?files[c.slice(4)]:'Archivo no disponible.')
+ else if(c.startsWith('grep ')){
+  const [,q,k]=c.split(' ')
+  print(Object.hasOwn(files,k)?files[k].split('\n').filter(l=>l.includes(q)).join('\n')||'Sin coincidencias.':'Prueba grep TEXTO ARCHIVO.')
+ }else if(c.startsWith('responder ')){
+  if(c.slice(10).trim()===answer){finished=true;$('time').textContent='✓ Resuelto';print(mission?'¡Correcto! OK identifica el único acceso válido.':'¡Correcto! ls -a muestra también los archivos ocultos.')}
+  else print('Todavía no. Revisa las mayúsculas y entrega solo el valor.')
+ }else print('Comando no disponible. Escribe ayuda.')
+}
+$('shell').onsubmit=e=>{e.preventDefault();run($('cmd').value.trim());$('cmd').value='';$('cmd').focus()}
+$('hint').onclick=()=>{if(!finished)print((mission?['Lee acceso.log con cat.','Busca OK con grep.','El nombre está entre la hora y OK.']:['Lee nota.txt.','Prueba ls -a.','Usa cat .pista y copia el valor completo, incluidas las llaves.'])[Math.min(step++,2)])}
+$('restart').onclick=()=>reset(mission);$('flag').onclick=()=>reset(0);$('logs').onclick=()=>reset(1)
+let checked=false
+async function setup(){
+ if(checked)return
+ try{
+  const result=await fetch('/api/brechas')
+  if(result.ok&&(await result.json()).enabled){
+   $('check').hidden=false;$('info').textContent='Solo se envía el correo que indiques al pulsar Consultar. La contraseña permanece aislada.'
+   checked=true
+  }
+ }catch{}
+}
+$('check').onsubmit=async e=>{
+ e.preventDefault()
+ const button=$('check').querySelector('button');button.disabled=true;$('breach').textContent='Consultando…'
+ try{
+  const response=await fetch('/api/brechas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim()})})
+  if(response.status===429){$('breach').textContent='Espera unos segundos antes de repetir la consulta.';return}
+  const data=await response.json()
+  if(!response.ok||!Number.isInteger(data.count))throw Error()
+  $('breach').textContent=data.count?'Filtraciones públicas encontradas: '+data.count+'. Cambia las claves reutilizadas y activa el segundo factor.':'Sin coincidencias públicas conocidas. Esto no garantiza que la cuenta sea segura.'
+ }catch{$('breach').textContent='Consulta no disponible. Usa el enlace oficial.'}
+ finally{button.disabled=false;$('check').reset()}
+}
+function navigate(){
+ const tab=['claves','terminal'].includes(location.hash.slice(1))?location.hash.slice(1):'phishing'
+ document.querySelectorAll('section').forEach(el=>el.hidden=el.id!==tab)
+ document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+ if(tab==='claves'){
+  if(!$('island').children.length)$('island').innerHTML='<iframe title="Analizador de contraseña local" sandbox="allow-scripts" src="/clave-local.html"></iframe>'
+  setup()
+ }else{$('island').replaceChildren();$('check').reset();$('breach').textContent=''}
+ if(tab==='terminal'&&mission<0)reset(0)
+ window.scrollTo(0,0)
+}
+window.onhashchange=navigate;navigate()
+</script></body></html>
