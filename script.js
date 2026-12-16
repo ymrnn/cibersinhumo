@@ -10140,28 +10140,12 @@ async function initYoutubeChannelPanel() {
   const statusEl = document.getElementById("youtube-subs-status");
   const latestEl = document.getElementById("youtube-latest-videos");
   const latestStatus = document.getElementById("youtube-latest-status");
-  if (!statusEl) return;
+  if (!statusEl && !latestEl) return;
 
-  const localLatestVideos = [
-    {
-      url: "https://youtu.be/Cpkkur5KhaY",
-      thumbnail: "https://i.ytimg.com/vi/Cpkkur5KhaY/hqdefault.jpg",
-      category: "Ruta 2 · Linux y terminal",
-      title: "Root y sudo: quién manda realmente en Linux"
-    },
-    {
-      url: "https://www.youtube.com/watch?v=jUuJyXRsHLk&t=10s",
-      thumbnail: "https://i.ytimg.com/vi/jUuJyXRsHLk/hqdefault.jpg",
-      category: "Ruta 2 · Linux y terminal",
-      title: "Usuarios y grupos en Linux"
-    },
-    {
-      url: "https://youtu.be/u3M68reHpC4",
-      thumbnail: "https://i.ytimg.com/vi/u3M68reHpC4/hqdefault.jpg",
-      category: "Ruta 2 · Linux y terminal",
-      title: "Filtrar y transformar texto desde Linux"
-    }
-  ];
+  const localLatestVideos = (roadmapRoutes.find(route => route.id === "linux-sistemas")?.topics || [])
+    .filter(topic => topic.status === "published" && topic.url)
+    .slice(-3).reverse()
+    .map(({ url, title, thumbnail }) => ({ url, title, thumbnail, category: "Ruta 2 · Linux y terminal" }));
 
   const renderLatestVideos = (videos) => {
     if (!latestEl || !Array.isArray(videos) || !videos.length) return;
@@ -10187,7 +10171,7 @@ async function initYoutubeChannelPanel() {
       liveSubscribers = Math.max(Number(data.subscribers), MIN_VISIBLE_SUBSCRIBERS);
       if (subsEl) subsEl.textContent = formatCompactNumber(liveSubscribers);
       if (spotlightSubsEl) spotlightSubsEl.textContent = formatCompactNumber(liveSubscribers);
-      statusEl.textContent = "Comunidad de Ciber Sin Humo.";
+      if (statusEl) statusEl.textContent = "Comunidad de Ciber Sin Humo.";
     }
 
     if (data.videos !== null && data.videos !== undefined) {
@@ -10208,14 +10192,14 @@ async function initYoutubeChannelPanel() {
         const topic = roadmapRoutes
           .find((route) => route.id === "linux-sistemas")
           ?.topics.find((item) => getYoutubeVideoId(item.url) === video.id);
-        return topic ? { ...video, title: topic.title, category: "Ruta 2 · Linux y terminal" } : video;
+        return topic ? { ...video, title: video.title || topic.title, category: "Ruta 2 · Linux y terminal" } : video;
       });
-    renderLatestVideos(routeLatestVideos.length ? routeLatestVideos : localLatestVideos);
+    renderLatestVideos(routeLatestVideos.length === 3 ? routeLatestVideos : localLatestVideos);
     if (latestStatus) latestStatus.textContent = "YouTube sync";
   } catch (error) {
     if (subsEl) subsEl.textContent = "--";
     if (spotlightSubsEl) spotlightSubsEl.textContent = String(MIN_VISIBLE_SUBSCRIBERS);
-    statusEl.textContent = "Comunidad de Ciber Sin Humo.";
+    if (statusEl) statusEl.textContent = "Comunidad de Ciber Sin Humo.";
     renderLatestVideos(localLatestVideos);
     if (latestStatus) latestStatus.textContent = "modo local";
   }
