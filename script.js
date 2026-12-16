@@ -6429,6 +6429,13 @@ function normalizeRoadmapLearningStructure() {
           statusLabel: "Publicado",
           url: "https://www.youtube.com/watch?v=Y-AQMJ18d90",
           thumbnail: "https://i.ytimg.com/vi/Y-AQMJ18d90/hqdefault.jpg"
+        },
+        13: {
+          id: "topic-linux-plan-14",
+          status: "published",
+          statusLabel: "Publicado",
+          url: "https://youtu.be/pyXL_z9VCZE",
+          thumbnail: "https://i.ytimg.com/vi/pyXL_z9VCZE/hqdefault.jpg"
         }
       };
       route.topics = linuxTopicPlan.map(({ title, summary }, index) => {
